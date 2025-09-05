@@ -1,0 +1,22 @@
+# Use Windows container for building Windows executable
+FROM mcr.microsoft.com/windows/servercore:ltsc2022
+
+# Install Python
+RUN powershell -Command \
+    Invoke-WebRequest -Uri "https://www.python.org/ftp/python/3.11.9/python-3.11.9-amd64.exe" -OutFile "python-installer.exe"; \
+    Start-Process -FilePath "python-installer.exe" -ArgumentList "/quiet", "InstallAllUsers=1", "PrependPath=1" -Wait; \
+    Remove-Item "python-installer.exe"
+
+# Set working directory
+WORKDIR /app
+
+# Copy Python script
+COPY wav_converter.py .
+
+# Install PyInstaller and build executable
+RUN python -m pip install --upgrade pip && \
+    pip install pyinstaller && \
+    pyinstaller --onefile --console --name "WAV_Converter_Windows" wav_converter.py
+
+# Extract the executable
+CMD ["cmd", "/c", "copy", "dist\\WAV_Converter_Windows.exe", "C:\\output\\"]
